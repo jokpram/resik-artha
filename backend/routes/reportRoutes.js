@@ -8,5 +8,6 @@ const router = express.Router();
 
 router.get('/pdf', verifyToken, checkRole(['officer']), reportController.downloadReport);
 router.get('/withdrawals-pdf', verifyToken, checkRole(['officer']), reportController.downloadWithdrawalReport);
+router.get('/officer-withdrawals-pdf', verifyToken, checkRole(['officer']), reportController.downloadOfficerWithdrawalReport);
 
 export default router;

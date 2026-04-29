@@ -21,7 +21,8 @@ const fileFilter = (req, file, cb) => {
     if (extname && mimetype) {
         return cb(null, true);
     } else {
-        cb(new Error('Only images (jpeg, jpg, png, webp) are allowed!'));
+        console.error('File rejected by multer:', file.originalname, file.mimetype);
+        cb(new Error(`Only images (jpeg, jpg, png, webp) are allowed! Got: ${file.originalname} (${file.mimetype})`));
     }
 };
 

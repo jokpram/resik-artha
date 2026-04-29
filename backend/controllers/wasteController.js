@@ -101,6 +101,37 @@ const updateRecord = async (req, res, next) => {
     }
 };
 
+const createWasteType = async (req, res, next) => {
+    try {
+        const wasteType = await wasteService.createWasteType(req.body);
+        res.status(201).json({ message: 'Jenis sampah berhasil ditambahkan', data: wasteType });
+    } catch (err) {
+        next(err);
+    }
+};
+
+const updateWasteType = async (req, res, next) => {
+    try {
+        const { id } = req.params;
+        const wasteType = await wasteService.updateWasteType(id, req.body);
+        res.json({ message: 'Jenis sampah berhasil diperbarui', data: wasteType });
+    } catch (err) {
+        next(err);
+    }
+};
+
+
+
+const deleteWasteType = async (req, res, next) => {
+    try {
+        const { id } = req.params;
+        const result = await wasteService.deleteWasteType(id);
+        res.json(result);
+    } catch (err) {
+        next(err);
+    }
+};
+
 export default {
     createRecord,
     updateRecord,
@@ -108,5 +139,8 @@ export default {
     getRecords,
     cancelRecord,
     getWasteTypes,
-    getStats
+    getStats,
+    createWasteType,
+    updateWasteType,
+    deleteWasteType
 };

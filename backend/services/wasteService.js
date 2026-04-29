@@ -1,5 +1,5 @@
 //services/wasteService.js
-import { WasteRecord, WasteType, User, History } from '../models/index.js';
+import { WasteRecord, WasteType, User, History, Officer } from '../models/index.js';
 import sequelize from '../config/database.js';
 
 const createRecord = async (data, file) => {
@@ -138,6 +138,7 @@ const validateRecord = async (id_catat, id_petugas) => {
         record.status = 'TERVALIDASI';
         await record.save({ transaction });
 
+        // User gets 100%
         const user = await User.findByPk(record.id_pengguna, {
             transaction,
             lock: transaction.LOCK.UPDATE
@@ -148,6 +149,17 @@ const validateRecord = async (id_catat, id_petugas) => {
             user.saldo = parseFloat(user.saldo) + parseFloat(record.total_nilai);
 
             await user.save({ transaction });
+        }
+
+        // Officer gets 5% Commission
+        const officer = await Officer.findByPk(id_petugas, {
+            transaction,
+            lock: transaction.LOCK.UPDATE
+        });
+        if (officer) {
+            const commission = parseFloat(record.total_nilai) * 0.05;
+            officer.saldo = parseFloat(officer.saldo || 0) + commission;
+            await officer.save({ transaction });
         }
 
         await transaction.commit();
@@ -184,6 +196,69 @@ const getWasteTypes = async () => {
     return await WasteType.findAll();
 };
 
+const createWasteType = async (data) => {
+    const { nama_jenis, nilai_per_unit, satuan, kategori } = data;
+    const existing = await WasteType.findOne({ where: { nama_jenis } });
+    if (existing) throw new Error('Jenis sampah sudah ada');
+
+    return await WasteType.create({
+        nama_jenis,
+        nilai_per_unit,
+        satuan,
+        kategori: kategori || 'ANORGANIK'
+    });
+};
+
+const updateWasteType = async (id, data) => {
+    const wasteType = await WasteType.findByPk(id);
+    if (!wasteType) throw new Error('Jenis sampah tidak ditemukan');
+
+    const { nama_jenis, nilai_per_unit, satuan, kategori } = data;
+    if (nama_jenis !== undefined) wasteType.nama_jenis = nama_jenis;
+    if (nilai_per_unit !== undefined) wasteType.nilai_per_unit = nilai_per_unit;
+    if (satuan !== undefined) wasteType.satuan = satuan;
+    if (kategori !== undefined) wasteType.kategori = kategori;
+
+    await wasteType.save();
+    return wasteType;
+};
+
+const deleteWasteType = async (id) => {
+    const transaction = await sequelize.transaction();
+    try {
+        const wasteType = await WasteType.findByPk(id, { transaction });
+        if (!wasteType) throw new Error('Jenis sampah tidak ditemukan');
+
+        // To ensure permanent deletion even with foreign key constraints,
+        // we delete related records first if cascading isn't handled by DB.
+        // However, if the user wants this to be 'permanent' and allowed,
+        // we should remove the restriction.
+
+        // Remove the count check block
+        // const usedCount = await WasteRecord.count({ where: { id_jenis: id } });
+        // if (usedCount > 0) throw new Error('Tidak bisa dihapus: Jenis sampah ini sudah digunakan dalam transaksi.');
+
+        // Get all record IDs for this waste type to clean up history
+        const records = await WasteRecord.findAll({ where: { id_jenis: id }, transaction });
+        const recordIds = records.map(r => r.id_catat);
+
+        if (recordIds.length > 0) {
+            // Delete associated history first
+            await History.destroy({ where: { id_catat: recordIds }, transaction });
+            // Deleting related records (CASCADE effect)
+            await WasteRecord.destroy({ where: { id_jenis: id }, transaction });
+        }
+
+        await wasteType.destroy({ transaction });
+
+        await transaction.commit();
+        return { message: 'Jenis sampah dan data terkait berhasil dihapus secara permanen' };
+    } catch (error) {
+        await transaction.rollback();
+        throw error;
+    }
+};
+
 export default {
     createRecord,
     updateRecord,
@@ -192,5 +267,8 @@ export default {
     cancelRecord,
     validateRecord,
     getWasteStats,
-    getWasteTypes
+    getWasteTypes,
+    createWasteType,
+    updateWasteType,
+    deleteWasteType
 };

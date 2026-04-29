@@ -76,7 +76,7 @@ export default function LandingPage() {
                             </div>
                             <h3 style={{ fontSize: '1.25rem', fontWeight: 'bold', marginBottom: '0.75rem' }}>Harga Kompetitif</h3>
                             <p style={{ color: 'var(--text-muted)' }}>
-                                Dapatkan harga terbaik untuk setiap kilogram sampah yang Anda setorkan. Transparan & Langsung Cair.
+                                Dapatkan harga terbaik untuk setiap kilogram atau satuan sampah yang Anda setorkan. Transparan & Langsung Cair.
                             </p>
                         </div>
 
@@ -114,8 +114,8 @@ export default function LandingPage() {
                             <p style={{ color: 'var(--text-muted)' }}>Anda mendapatkan penghasilan tambahan dan berkontribusi menjaga kelestarian lingkungan.</p>
                         </div>
                         <div className="card">
-                            <h3 style={{ fontSize: '1.25rem', fontWeight: '700', marginBottom: '0.75rem', color: 'var(--primary)' }}>Apakah ada minimal berat?</h3>
-                            <p style={{ color: 'var(--text-muted)' }}>Tidak ada minimal berat, namun kami sarankan mengumpulkan jumlah yang cukup agar efisien.</p>
+                            <h3 style={{ fontSize: '1.25rem', fontWeight: '700', marginBottom: '0.75rem', color: 'var(--primary)' }}>Apakah ada minimal setor?</h3>
+                            <p style={{ color: 'var(--text-muted)' }}>Tidak ada minimal setor, namun kami sarankan mengumpulkan jumlah yang cukup agar efisien.</p>
                         </div>
                     </div>
                 </div>

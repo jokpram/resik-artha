@@ -80,15 +80,92 @@ const getMe = async (req, res) => {
     // We can return the combined state
     if (!req.user) return res.status(401).json({ message: 'Not authenticated' });
 
+    let userData = { ...req.user };
+
+    // Fetch fresh balance if needed, or rely on token payload if it had it (it doesn't).
+    // Better to fetch from DB for accurate balance display
+    if (req.user.role === 'officer') {
+        const { Officer } = await import('../models/index.js');
+        const officer = await Officer.findByPk(req.user.id);
+        if (officer) {
+            userData.saldo = officer.saldo;
+        }
+    }
+
     res.json({
-        user: req.user,
+        user: userData,
         session: req.session ? { userId: req.session.userId, role: req.session.role } : null
     });
+};
+
+const withdrawOfficer = async (req, res, next) => {
+    const transaction = await (await import('../config/database.js')).default.transaction();
+    try {
+        if (req.user.role !== 'officer') {
+            await transaction.rollback();
+            return res.status(403).json({ message: 'Forbidden' });
+        }
+
+        const { Officer, OfficerWithdrawal } = await import('../models/index.js');
+        const officer = await Officer.findByPk(req.user.id, { transaction, lock: transaction.LOCK.UPDATE });
+
+        if (!officer) {
+            await transaction.rollback();
+            return res.status(404).json({ message: 'Officer not found' });
+        }
+
+        const { jumlah } = req.body;
+        const currentSaldo = parseFloat(officer.saldo || 0);
+
+        if (!jumlah || parseFloat(jumlah) <= 0) {
+            await transaction.rollback();
+            return res.status(400).json({ message: 'Masukkan nominal yang valid' });
+        }
+
+        if (parseFloat(jumlah) > currentSaldo) {
+            await transaction.rollback();
+            return res.status(400).json({ message: 'Saldo tidak mencukupi' });
+        }
+
+        // Create withdrawal record
+        await OfficerWithdrawal.create({
+            id_petugas: officer.id_petugas,
+            jumlah: parseFloat(jumlah),
+            status: 'BERHASIL'
+        }, { transaction });
+
+        // Update balance
+        officer.saldo = currentSaldo - parseFloat(jumlah);
+        await officer.save({ transaction });
+
+        await transaction.commit();
+        res.json({ message: 'Penarikan berhasil', amount: parseFloat(jumlah) });
+    } catch (err) {
+        await transaction.rollback();
+        next(err);
+    }
+};
+
+const getOfficerWithdrawals = async (req, res, next) => {
+    try {
+        if (req.user.role !== 'officer') return res.status(403).json({ message: 'Forbidden' });
+
+        const { OfficerWithdrawal } = await import('../models/index.js');
+        const records = await OfficerWithdrawal.findAll({
+            where: { id_petugas: req.user.id },
+            order: [['created_at', 'DESC']]
+        });
+        res.json(records);
+    } catch (err) {
+        next(err);
+    }
 };
 
 export default {
     register,
     login,
     logout,
-    getMe
+    getMe,
+    withdrawOfficer,
+    getOfficerWithdrawals
 };

@@ -27,6 +27,10 @@ const Officer = sequelize.define('Officer', {
     no_hp: {
         type: DataTypes.STRING,
         allowNull: false
+    },
+    saldo: {
+        type: DataTypes.DECIMAL(15, 2),
+        defaultValue: 0.00
     }
 }, {
     tableName: 'petugas',

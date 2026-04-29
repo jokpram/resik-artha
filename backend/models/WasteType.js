@@ -20,6 +20,11 @@ const WasteType = sequelize.define('WasteType', {
         type: DataTypes.DECIMAL(10, 2),
         allowNull: false,
         defaultValue: 0
+    },
+    kategori: {
+        type: DataTypes.ENUM('ORGANIK', 'ANORGANIK'),
+        defaultValue: 'ANORGANIK',
+        allowNull: false
     }
 }, {
     tableName: 'jenis_sampah',

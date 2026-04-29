@@ -19,6 +19,7 @@ import wasteRoutes from './routes/wasteRoutes.js';
 import userRoutes from './routes/userRoutes.js';
 import withdrawalRoutes from './routes/withdrawalRoutes.js';
 import reportRoutes from './routes/reportRoutes.js';
+import marketplaceRoutes from './routes/marketplaceRoutes.js';
 import errorHandler from './middlewares/errorHandler.js';
 import logger from './utils/logger.js';
 
@@ -33,66 +34,6 @@ const __dirname = path.dirname(__filename);
 sequelize.sync({ alter: true })
     .then(async () => {
         logger.info('Database synced');
-
-        // Seeding Logic
-        try {
-            // Seed Officer
-            const officerEmail = 'admin@resik.com';
-            const officerExists = await Officer.findOne({ where: { email: officerEmail } });
-
-            if (!officerExists) {
-                const hashedPassword = await bcrypt.hash('admin123', 10);
-                await Officer.create({
-                    nama_petugas: 'Petugas Utama',
-                    email: officerEmail,
-                    password: hashedPassword,
-                    no_hp: '088267006118'
-                });
-                logger.info('Default Officer created: admin@resik.com / admin123');
-            } else {
-                logger.info('Officer already exists');
-            }
-
-            // Seed Waste Types
-            // Seed Waste Types (Expanded List)
-            const wasteTypesData = [
-                { nama_jenis: 'Plastik Botol PET', nilai_per_unit: 3500, satuan: 'kg' },
-                { nama_jenis: 'Plastik Keras (HDPE)', nilai_per_unit: 2500, satuan: 'kg' },
-                { nama_jenis: 'Plastik Kemasan', nilai_per_unit: 500, satuan: 'kg' },
-                { nama_jenis: 'Plastik Kresek', nilai_per_unit: 300, satuan: 'kg' },
-                { nama_jenis: 'Kertas HVS', nilai_per_unit: 2000, satuan: 'kg' },
-                { nama_jenis: 'Kardus/Karton', nilai_per_unit: 1500, satuan: 'kg' },
-                { nama_jenis: 'Koran/Majalah', nilai_per_unit: 1800, satuan: 'kg' },
-                { nama_jenis: 'Kertas Duplex', nilai_per_unit: 500, satuan: 'kg' },
-                { nama_jenis: 'Kaleng Aluminium', nilai_per_unit: 12000, satuan: 'kg' },
-                { nama_jenis: 'Besi Tua', nilai_per_unit: 4500, satuan: 'kg' },
-                { nama_jenis: 'Kaleng Besi', nilai_per_unit: 1500, satuan: 'kg' },
-                { nama_jenis: 'Tembaga', nilai_per_unit: 65000, satuan: 'kg' },
-                { nama_jenis: 'Botol Kaca Bening', nilai_per_unit: 500, satuan: 'kg' },
-                { nama_jenis: 'Botol Kaca Berwarna', nilai_per_unit: 200, satuan: 'kg' },
-                { nama_jenis: 'Pecahan Kaca', nilai_per_unit: 100, satuan: 'kg' },
-                { nama_jenis: 'E-Waste (Elektronik)', nilai_per_unit: 15000, satuan: 'kg' },
-                { nama_jenis: 'Baterai Bekas', nilai_per_unit: 2500, satuan: 'kg' },
-                { nama_jenis: 'Sampah Organik', nilai_per_unit: 200, satuan: 'kg' }
-            ];
-
-            for (const item of wasteTypesData) {
-                const existing = await WasteType.findOne({ where: { nama_jenis: item.nama_jenis } });
-                if (!existing) {
-                    await WasteType.create(item);
-                } else {
-                    // Update price if exists
-                    existing.nilai_per_unit = item.nilai_per_unit;
-                    existing.satuan = item.satuan;
-                    await existing.save();
-                }
-            }
-            logger.info('Waste Types seeded/updated');
-
-            logger.info('Seeding completed');
-        } catch (err) {
-            logger.error('Seeding error:', err);
-        }
     })
     .catch(err => logger.error('Database sync error:', err));
 
@@ -147,6 +88,7 @@ app.use('/api/waste', wasteRoutes);
 app.use('/api/users', userRoutes);
 app.use('/api/withdrawals', withdrawalRoutes);
 app.use('/api/reports', reportRoutes);
+app.use('/api/marketplace', marketplaceRoutes);
 
 // Error Handler
 app.use(errorHandler);

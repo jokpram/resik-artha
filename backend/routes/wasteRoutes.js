@@ -25,6 +25,11 @@ router.patch('/:id/cancel', verifyToken, checkRole(['officer']), wasteController
 // Get Waste Types (Public or Authenticated? authenticated is safer)
 router.get('/types', verifyToken, wasteController.getWasteTypes);
 
+// Manage Waste Types (Officer Rule)
+router.post('/types', verifyToken, checkRole(['officer']), wasteController.createWasteType);
+router.put('/types/:id', verifyToken, checkRole(['officer']), wasteController.updateWasteType);
+router.delete('/types/:id', verifyToken, checkRole(['officer']), wasteController.deleteWasteType);
+
 // Get Waste Stats
 router.get('/stats', verifyToken, wasteController.getStats);
 
